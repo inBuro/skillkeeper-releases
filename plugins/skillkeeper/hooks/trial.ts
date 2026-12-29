@@ -1,8 +1,8 @@
 // The trial, shared with the macOS app: one per machine (docs/shared_trial_spec.md).
 // Pure: reading and writing ~/.claude/skillkeeper/trial.json lives in register.tsx.
 
-/** Hours counted from install by the clock, opened or not (owner, 2026-11-04: 5): the app's MonetizationConfig. */
-export const TRIAL_HOURS = 5
+/** Hours counted from install by the clock, opened or not (owner, 2026-12-30: 24): the app's MonetizationConfig. */
+export const TRIAL_HOURS = 24
 
 /** What the file and the store keep: `start` in Unix seconds, `last` a local `yyyy-MM-dd`. */
 export type TrialState = { start: number; days: number; last: string }

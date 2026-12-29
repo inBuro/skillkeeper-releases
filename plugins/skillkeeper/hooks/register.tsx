@@ -1633,7 +1633,7 @@ async function drawPanel(
                 <Text dimColor>Enter the key in /config</Text>
               )}
               {!PAYWALL ? (
-                <Text dimColor>Every feature is free for 5 hours. One key works for the mod and the macOS app</Text>
+                <Text dimColor>Every feature is free for 24 hours. One key works for the mod and the macOS app</Text>
               ) : isLocked ? (
                 <Box gap={1}>
                   <Text dimColor>{lockedLine(isMac)}</Text>
