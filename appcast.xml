@@ -3,6 +3,16 @@
     <channel>
         <title>SkillKeeper</title>
         <item>
+            <title>2.15.2</title>
+            <pubDate>Wed, 30 Dec 2026 10:50:46 +0700</pubDate>
+            <description><![CDATA[<html><head><meta charset='utf-8'><style>:root{color-scheme:light dark}body{font:13px/1.45 -apple-system,system-ui,sans-serif;margin:0;padding:0 4px}h2{font-size:20px;margin:6px 0 4px}h3{font-size:13px;margin:16px 0 4px}p{margin:4px 0}.date{opacity:.6}ul{margin:4px 0;padding-left:20px}li{margin:4px 0}code{font:12px ui-monospace,Menlo,monospace}</style></head><body><h2>2.15.2</h2><p class="date">Release date: 30 Dec 2026</p><h3>New in 2.15.2</h3><ul><li>Fixed: trigger and command lists added to an English skill were named in Russian</li><li>Fixed: Session View showed sample numbers while a very long chat was loading</li></ul></body></html>]]></description>
+            <sparkle:version>77</sparkle:version>
+            <sparkle:shortVersionString>2.15.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://raw.githubusercontent.com/inBuro/skillkeeper-releases/main/SkillKeeper.zip" length="6174626" type="application/octet-stream" sparkle:edSignature="Kc4LirYugGYJdTHqQlKok4H+DXxS5/YO41KdK1lOE5MsIWNtBFHzMKZFVayi7KZP3VX0/OotjScQIZpsfBuPAg=="/>
+        </item>
+        <item>
             <title>2.15.1</title>
             <pubDate>Wed, 30 Dec 2026 08:59:01 +0700</pubDate>
             <description><![CDATA[<html><head><meta charset='utf-8'><style>:root{color-scheme:light dark}body{font:13px/1.45 -apple-system,system-ui,sans-serif;margin:0;padding:0 4px}h2{font-size:20px;margin:6px 0 4px}h3{font-size:13px;margin:16px 0 4px}p{margin:4px 0}.date{opacity:.6}ul{margin:4px 0;padding-left:20px}li{margin:4px 0}code{font:12px ui-monospace,Menlo,monospace}</style></head><body><h2>2.15.1</h2><p class="date">Release date: 30 Dec 2026</p><h3>New in 2.15.1</h3><ul><li>The demo lasts 24 hours instead of 5</li><li>Setup works before you have any skills: your first skill shows up in the list by itself</li><li>Setup says when a tool is not on this Mac and lets you choose another folder</li><li>Fixed: the panel stayed empty for people who had token usage but no skills</li><li>Fixed: search on the Skills tab kept its matches inside folded sections</li></ul></body></html>]]></description>

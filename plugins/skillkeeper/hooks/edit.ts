@@ -1,40 +1,94 @@
 /**
  * Writes trigger phrases into a skill's own `description:` frontmatter, as the macOS
  * app's SkillFileEditor does, so both edit a SKILL.md the same way: the phrases join
- * the `Триггеры:` section (made at the end when there is none), duplicates dropped,
- * the value quoted whenever it would not parse bare.
+ * the trigger list (made at the end when there is none), duplicates dropped, the value
+ * quoted whenever it would not parse bare. The rules for the lists and their labels
+ * are those of the app's DescriptionSections.swift.
  */
 
-const TRIGGER_VARIANTS = ['Триггерные фразы:', 'Триггеры (RU):', 'Триггеры:']
-const COMMAND_VARIANTS = ['Команды:']
-const ALL_MARKERS = [...TRIGGER_VARIANTS, ...COMMAND_VARIANTS]
-const CANONICAL = 'Триггеры:'
-const COMMAND_CANONICAL = 'Команды:'
+type Kind = 'triggers' | 'commands'
+type Section = { kind: Kind; at: number; start: number; end: number; russian: boolean }
+
+/** The only labels written until 2.15.1; a list that has one keeps its language. */
+const RUSSIAN: ReadonlyArray<[string, Kind]> = [
+  ['Триггерные фразы:', 'triggers'],
+  ['Триггеры (RU):', 'triggers'],
+  ['Триггеры:', 'triggers'],
+  ['Команды:', 'commands'],
+]
+const ENGLISH: ReadonlyArray<[string, Kind]> = [
+  ['Triggers:', 'triggers'],
+  ['Commands:', 'commands'],
+]
+
+/**
+ * The lists at the end of a description. Authors write "Triggers:" in the middle of
+ * their own prose too, with more sentences after it: only a closing list counts, so the
+ * English labels are read from the end.
+ */
+function sections(text: string): Section[] {
+  const marks: Array<Omit<Section, 'end'>> = []
+  for (const [label, kind] of RUSSIAN) {
+    const at = text.indexOf(label)
+    if (at >= 0) marks.push({ kind, at, start: at + label.length, russian: true })
+  }
+  const english: Array<Omit<Section, 'end'>> = []
+  for (const [label, kind] of ENGLISH) {
+    for (let at = text.indexOf(label); at >= 0; at = text.indexOf(label, at + label.length)) {
+      english.push({ kind, at, start: at + label.length, russian: false })
+    }
+  }
+  english.sort((a, b) => b.at - a.at)
+  for (const mark of english) {
+    const end = Math.min(text.length, ...marks.map(m => m.at).filter(at => at >= mark.start))
+    if (startsSentence(text.slice(0, mark.at)) && isList(text.slice(mark.start, end), mark.kind)) marks.push(mark)
+  }
+  marks.sort((a, b) => a.at - b.at)
+  return marks.map((mark, i) => ({ ...mark, end: marks[i + 1]?.at ?? text.length }))
+}
+
+function startsSentence(before: string): boolean {
+  return before.trim() === '' || /[.!?)"'»]\s+$/.test(before)
+}
+
+/** One run of comma-separated items; "Commands: build and test" is prose. */
+function isList(body: string, kind: Kind): boolean {
+  const content = body.trim()
+  if (content === '' || /[.!?]["')»]*\s+\p{Lu}/u.test(content)) return false
+  return kind === 'triggers' || content.startsWith('/')
+}
+
+/** The list's own language, else that of the list next to it, else that of the description. */
+function labelFor(kind: Kind, text: string, all: readonly Section[]): string {
+  const russian = (all.find(s => s.kind === kind) ?? all[0])?.russian ?? /[\u0400-\u04FF]/.test(text)
+  if (kind === 'triggers') return russian ? 'Триггеры:' : 'Triggers:'
+  return russian ? 'Команды:' : 'Commands:'
+}
 
 export type EditResult = { text: string } | { error: 'frontmatter' | 'description' | 'nothing' }
 
 /** The file with `phrases` (comma-separated) added to the skill's triggers. */
 export function appendTriggers(file: string, phrases: string): EditResult {
-  return rewrite(file, current => merged(current, phrases, CANONICAL, TRIGGER_VARIANTS))
+  return rewrite(file, current => merged(current, phrases, 'triggers'))
 }
 
 /** One trigger phrase out; the section goes when it was the last. */
 export function removeTrigger(file: string, phrase: string): EditResult {
-  return rewrite(file, current => removing(current, phrase, CANONICAL, TRIGGER_VARIANTS))
+  return rewrite(file, current => removing(current, phrase, 'triggers'))
 }
 
 /** One trigger phrase renamed in place. */
 export function renameTrigger(file: string, from: string, to: string): EditResult {
-  return rewrite(file, current => renaming(current, from, to.trim(), CANONICAL, TRIGGER_VARIANTS))
+  return rewrite(file, current => renaming(current, from, to.trim(), 'triggers'))
 }
 
 /** One slash command added: only the first of a comma list, as the app's Add (a second /command is routing noise). */
 export function appendCommand(file: string, command: string): EditResult {
-  return rewrite(file, current => merged(current, firstPhrase(command), COMMAND_CANONICAL, COMMAND_VARIANTS))
+  return rewrite(file, current => merged(current, firstPhrase(command), 'commands'))
 }
 
 export function removeCommand(file: string, command: string): EditResult {
-  return rewrite(file, current => removing(current, command, COMMAND_CANONICAL, COMMAND_VARIANTS))
+  return rewrite(file, current => removing(current, command, 'commands'))
 }
 
 /** The command file the app registers with an added command: `~/.claude/commands/<name>.md`, invoking the skill. */
@@ -82,53 +136,52 @@ function rewrite(file: string, transform: (current: string) => string | undefine
   return { text: lines.join('\n') }
 }
 
-function firstMarker(current: string, variants: readonly string[]): { variant: string; index: number } | undefined {
-  return variants
-    .map(variant => ({ variant, index: current.indexOf(variant) }))
-    .filter(m => m.index >= 0)
-    .sort((a, b) => a.index - b.index)[0]
-}
-
-function merged(current: string, adding: string, canonical: string, variants: readonly string[]): string | undefined {
-  const target = firstMarker(current, variants)
+function merged(current: string, adding: string, kind: Kind): string | undefined {
+  const all = sections(current)
+  const target = all.find(s => s.kind === kind)
+  const label = labelFor(kind, current, all)
   if (!target) {
     const fresh = deduped(adding, '')
     if (fresh === undefined) return undefined
     let base = current.trim()
     if (base !== '' && !base.endsWith('.')) base += '.'
-    return `${base === '' ? '' : `${base} `}${canonical} ${fresh}.`
+    return `${base === '' ? '' : `${base} `}${label} ${fresh}.`
   }
-  const { content, before, after } = section(current, target.index, target.variant)
+  const { content, before, after } = split(current, target)
   const fresh = deduped(adding, content)
   if (fresh === undefined) return undefined
-  const joined = `${canonical} ${content}, ${fresh}.`
+  const joined = `${label} ${content}, ${fresh}.`
   return after === '' ? `${before}${joined}` : `${before}${joined} ${after}`
 }
 
-function removing(current: string, phrase: string, canonical: string, variants: readonly string[]): string | undefined {
-  const target = firstMarker(current, variants)
+function removing(current: string, phrase: string, kind: Kind): string | undefined {
+  const all = sections(current)
+  const target = all.find(s => s.kind === kind)
+  const label = labelFor(kind, current, all)
   if (!target) return undefined
-  const { content, before, after } = section(current, target.index, target.variant)
-  const all = content.split(',').map(p => p.trim()).filter(p => p !== '')
-  const remaining = all.filter(p => p !== phrase)
-  if (remaining.length === all.length) return undefined
+  const { content, before, after } = split(current, target)
+  const phrases = content.split(',').map(p => p.trim()).filter(p => p !== '')
+  const remaining = phrases.filter(p => p !== phrase)
+  if (remaining.length === phrases.length) return undefined
   if (remaining.length === 0) {
-    // The whole section goes rather than leave "Триггеры: .".
+    // The whole section goes rather than leave "Triggers: .".
     const head = before.trim()
     if (head === '') return after
     return after === '' ? head : `${head} ${after}`
   }
-  const joined = `${canonical} ${remaining.join(', ')}.`
+  const joined = `${label} ${remaining.join(', ')}.`
   return after === '' ? `${before}${joined}` : `${before}${joined} ${after}`
 }
 
-function renaming(current: string, from: string, to: string, canonical: string, variants: readonly string[]): string | undefined {
-  const target = firstMarker(current, variants)
+function renaming(current: string, from: string, to: string, kind: Kind): string | undefined {
+  const all = sections(current)
+  const target = all.find(s => s.kind === kind)
+  const label = labelFor(kind, current, all)
   if (!target || to === '' || to === from) return undefined
-  const { content, before, after } = section(current, target.index, target.variant)
-  const all = content.split(',').map(p => p.trim())
-  if (!all.includes(from)) return undefined
-  const joined = `${canonical} ${all.map(p => (p === from ? to : p)).filter(p => p !== '').join(', ')}.`
+  const { content, before, after } = split(current, target)
+  const phrases = content.split(',').map(p => p.trim())
+  if (!phrases.includes(from)) return undefined
+  const joined = `${label} ${phrases.map(p => (p === from ? to : p)).filter(p => p !== '').join(', ')}.`
   return after === '' ? `${before}${joined}` : `${before}${joined} ${after}`
 }
 
@@ -145,15 +198,11 @@ function deduped(adding: string, existing: string): string | undefined {
   return out.length > 0 ? out.join(', ') : undefined
 }
 
-function section(text: string, index: number, variant: string): { content: string; before: string; after: string } {
-  const start = index + variant.length
-  const next = ALL_MARKERS.filter(m => m !== variant)
-    .map(m => text.indexOf(m, start))
-    .filter(i => i >= 0)
-  const boundary = next.length > 0 ? Math.min(...next) : text.length
-  let content = text.slice(start, boundary).trim()
+/** A list without its closing period, and what stands before its label and after it. */
+function split(text: string, section: Section): { content: string; before: string; after: string } {
+  let content = text.slice(section.start, section.end).trim()
   if (content.endsWith('.')) content = content.slice(0, -1)
-  return { content, before: text.slice(0, index), after: text.slice(boundary).trim() }
+  return { content, before: text.slice(0, section.at), after: text.slice(section.end).trim() }
 }
 
 /** Not full YAML: what separates a description that still parses bare from one that would break. */
