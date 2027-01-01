@@ -1,6 +1,24 @@
-# SkillKeeper releases
+# SkillKeeper: Claude Code usage monitor for Mac
 
-Download and auto-update channel for [SkillKeeper](https://skillkeeper.app), a macOS menu bar app that monitors the spend and behaviour of AI coding agents (Claude Code, Codex, Cursor and Gemini CLI): tokens and limits by skill, agent, session and tool, which skills fire and which never do, and notifications before something runs out or goes wrong.
+SkillKeeper is a Mac menu bar app that shows where your Claude Code tokens go: which skill, subagent, tool, MCP server or session. The header shows how much of your 5-hour and weekly limit is used and when it resets
+
+If you only need a gauge for your limit, a free app is enough, [here is a comparison](https://skillkeeper.app/compare/menu-bar-monitors). SkillKeeper answers the other question: what is eating the limit
+
+## What it shows
+
+- **Tokens by source:** skills, agents, tools, MCP servers, commands, memory files and sessions
+- **Four periods:** 5 hours, 24 hours, a week and a month
+- **Expensive sessions:** the icon turns orange when a chat nears its model's context limit
+- **Skills you never use,** and how long each description is
+- **Other tools:** Codex and Gemini CLI by skill and session, Cursor by skill counts only
+
+## Your data stays on your Mac
+
+The app reads the transcripts Claude Code already keeps on your computer. Their contents are never sent anywhere, only anonymous usage counts are
+
+## Price
+
+Every feature works for 24 hours. After that the 24-hour view stays free, and a $19 license opens the rest, with no subscription
 
 ## Install
 
